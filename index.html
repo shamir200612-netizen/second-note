@@ -1,6 +1,5 @@
 <!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>センサーラボ</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Hiragino Sans',sans-serif;background:linear-gradient(180deg,#e8f6fd,#fffdf0);color:#223}
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>⚾ 野球計測ラボ</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Hiragino Sans',sans-serif;background:linear-gradient(180deg,#e8f6fd,#fffdf0);color:#223}
 header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:4px solid #ffe066;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 h1{font-size:clamp(16px,4.6vw,20px);margin:0;white-space:nowrap}.chip{background:#eef7fc;border-radius:999px;padding:5px 10px;font-size:12px;white-space:nowrap}
 main{max-width:480px;margin:auto;padding:12px 12px 92px}.card{background:#fff;border-radius:18px;box-shadow:0 8px 24px rgba(70,150,190,.14);padding:16px;margin:12px 0}
@@ -16,25 +15,41 @@ nav button.on{background:linear-gradient(90deg,#ffe066,#ffd93b)}
 canvas{width:100%;background:#f7fcfe;border-radius:14px}
 .row{display:flex;gap:8px}.row>*{flex:1}.pill{display:inline-block;background:#eef7fc;border-radius:999px;padding:4px 10px;margin:2px;font-size:13px}
 ul{padding-left:18px}video{width:100%;border-radius:14px;background:#000}
-.guide{background:#fff8d6}.seg{display:flex;gap:6px}.seg button{flex:1;background:#eef7fc;box-shadow:none}.seg button.on{background:linear-gradient(90deg,#ffe066,#ffd93b)}
+.guide{background:#fff8d6}.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{flex:1;background:#eef7fc;box-shadow:none;white-space:nowrap}.seg button.on{background:linear-gradient(90deg,#ffe066,#ffd93b)}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #eef4f8}.item:last-child{border-bottom:0}
+.item .grow{flex:1;min-width:0}.done{text-decoration:line-through;color:#999}
+.check{width:30px;height:30px;flex:0 0 30px;border-radius:50%;padding:0;font-size:16px}
+.chatlog{max-height:46vh;overflow:auto}.bubble{max-width:85%;padding:10px 12px;border-radius:16px;margin:6px 0;line-height:1.5}
+.bubble.ai{background:#eef7fc;border-bottom-left-radius:4px}.bubble.me{background:#fff3b0;margin-left:auto;border-bottom-right-radius:4px}
+.bar{height:12px;background:#eef7fc;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#ffe066,#7fd1f0)}
 </style></head>
-<body data-ls="sensorLab"><header><h1>センサーラボ</h1><span class="chip">センサー</span></header>
+<body data-ls="bbLabApp"><header><h1>⚾ 野球計測ラボ</h1><span class="chip">計測</span></header>
 <main>
+
 <section class="page on" id="page-home">
- <div class="card guide"><b>センサーラボ</b><p>スマホの加速度・方位センサーをリアルタイム表示。振るとグラフが動くよ。</p></div>
- <div class="card"><h2>加速度</h2><div class="big" id="acc">-- m/s²</div>
- <p><span class="pill" id="ax">X --</span><span class="pill" id="ay">Y --</span><span class="pill" id="az">Z --</span></p>
- <canvas id="chart" height="160"></canvas>
- <button class="yellow wide" onclick="startSensors()">センサーを開始（許可する）</button>
- <p class="muted" id="sensorMsg">iPhoneは許可ボタンが必要です。</p></div>
- <div class="card"><h2>方位コンパス</h2><div class="big" id="heading">--°</div><p class="muted" id="dirName">向き：--</p></div>
-</section><section class="page" id="page-sub"><div class="card"><h2>振り計測</h2>
-<p class="muted">開始してスマホを振ると、最大加速度を記録します（目安の計測です）。</p>
-<div class="big" id="maxAcc">0.0 m/s²</div>
-<div class="row"><button class="yellow" onclick="startMeasure()">計測開始</button><button class="ghost" onclick="stopMeasure()">止めて保存</button></div>
-<ul id="measureHist"></ul></div></section>
+ <div class="card guide"><b>野球計測ラボ</b><p>一塁到達・50m走のタイム計測、素振りカウント、反応速度テスト。記録はグラフで伸びが見える。</p></div>
+ <div class="card"><h2>ストップウォッチ</h2>
+ <div class="seg"><button id="segRun1" class="on" onclick="setMode('一塁到達')">一塁到達</button><button id="segRun2" onclick="setMode('50m走')">50m走</button><button id="segRun3" onclick="setMode('盗塁')">盗塁</button></div>
+ <div class="big" id="sw" style="text-align:center;font-variant-numeric:tabular-nums">0.00</div>
+ <div class="row"><button class="yellow" id="swBtn" onclick="swToggle()">スタート</button><button class="ghost" onclick="swReset()">リセット</button></div>
+ <p class="muted" id="swMsg">スタート→ゴールでストップ。止めたら自動で記録されるよ。</p></div>
+ <div class="card"><h2>素振りカウンター</h2><div class="big" id="swingCount" style="text-align:center">0</div>
+ <p class="muted" id="swingMsg" style="text-align:center">今日の目標 100回</p>
+ <div class="bar"><i id="swingBar" style="width:0%"></i></div>
+ <div class="row" style="margin-top:10px"><button class="yellow" onclick="swingAdd(1)">+1回</button><button onclick="swingAdd(10)">+10回</button><button class="ghost" onclick="swingReset()">リセット</button></div></div>
+ <div class="card"><h2>反応速度テスト</h2>
+ <p class="muted">画面が黄色になったらすぐタップ。守備の第一歩の速さを測ろう。</p>
+ <button id="reactBtn" class="wide" style="height:90px;font-size:18px" onclick="reactTap()">タップで開始</button>
+ <p class="muted" id="reactMsg"></p></div>
+</section>
+<section class="page" id="page-sub"><div class="card"><h2>記録とグラフ</h2>
+ <div class="seg"><button id="g1" class="on" onclick="setGraph('一塁到達')">一塁到達</button><button id="g2" onclick="setGraph('50m走')">50m走</button><button id="g3" onclick="setGraph('盗塁')">盗塁</button><button id="g4" onclick="setGraph('反応速度')">反応</button></div>
+ <canvas id="chart" height="150"></canvas><p class="muted" id="bestLine"></p><ul id="hist"></ul>
+ <button class="ghost wide" onclick="exportCsv()">CSVを保存</button></div></section>
+
+
 <section class="page" id="page-account">
- <div class="card guide"><b>アカウント</b><p>計測記録を残すにはアカウントを作ってね。認証コードがメールに届くよ。</p><p class="muted" id="accountState"></p></div>
+ <div class="card guide"><b>アカウント</b><p>記録を残すにはアカウントを作ってね。認証コードがメールに届くよ。</p><p class="muted" id="accountState"></p></div>
  <div class="card"><h2>ログイン・会員登録</h2>
   <div class="seg"><button id="segRegister" class="on" onclick="tab('register')">会員登録</button><button id="segLogin" onclick="tab('login')">ログイン</button></div>
   <label>ニックネーム<input id="aname" autocomplete="nickname"></label>
@@ -57,10 +72,11 @@ ul{padding-left:18px}video{width:100%;border-radius:14px;background:#000}
   <img id="filePreview" style="display:none;width:100%;border-radius:14px" alt="プレビュー">
   <p class="muted" id="fileMsg"></p>
  </div>
-</section></main>
+</section>
+</main>
 <nav>
 <button data-page="home" class="on" onclick="showPage('home')">ホーム</button>
-<button data-page="sub" onclick="showPage('sub')">計測</button>
+<button data-page="sub" onclick="showPage('sub')">記録</button>
 <button data-page="account" onclick="showPage('account')">アカウント</button>
 <button onclick="location.href='https://shamir200612-netizen.github.io/kansha-portal/'">ポータル</button>
 </nav>
@@ -69,7 +85,8 @@ const $=id=>document.getElementById(id);
 const GAS_URL='https://script.google.com/macros/s/AKfycbxLj77EG5YHf1d--ONsfyz1t_ZEkiFQta4HvF76bQGggmYNqjTXGD7SYGVJylhsjMH7IQ/exec';
 async function gasPost(d){const u=GAS_URL+'?'+new URLSearchParams(d);const r=await fetch(u);return r.json();}
 function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='page-'+name));
-document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===name));window.scrollTo(0,0);}
+document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===name));window.scrollTo(0,0);
+if(window.onPage)onPage(name);}
 async function sha256(s){if(crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
 return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return 'fallback-'+h;}
@@ -126,43 +143,65 @@ function handleFile(input){
  const okTypes=['image/png','image/jpeg','image/webp','application/pdf'];
  if(!okTypes.includes(f.type)){$('fileMsg').textContent='画像（PNG/JPEG/WebP）かPDFだけ送れます。';return;}
  if(f.size>2*1024*1024){$('fileMsg').textContent='2MBまでです。';return;}
- const r=new FileReader();r.onload=()=>{localStorage.setItem(LSKEY+'File',r.result);
+ const r=new FileReader();r.onload=()=>{try{localStorage.setItem(LSKEY+'File',r.result);}catch(e){}
  $('fileMsg').textContent='安全に保存しました（外部送信なし・端末内だけ）：'+f.name;
  if(f.type.startsWith('image/')){$('filePreview').src=r.result;$('filePreview').style.display='block';}};
  r.readAsDataURL(f);
 }
 renderAccount();
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 
-let pts=[],measuring=false,maxA=0;
-async function startSensors(){
- if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){
-  try{const r=await DeviceMotionEvent.requestPermission();if(r!=='granted'){$('sensorMsg').textContent='許可されなかったよ。';return;}}catch(e){}
- }
- if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){
-  try{await DeviceOrientationEvent.requestPermission();}catch(e){}
- }
- window.addEventListener('devicemotion',onMotion);window.addEventListener('deviceorientation',onOrient);
- $('sensorMsg').textContent='計測中。スマホを動かしてみて。';
+let mode='一塁到達',graphMode='一塁到達',swStart=0,swInt=null,swRunning=false;
+function recs(){return JSON.parse(localStorage.getItem('bbLab')||'[]');}
+function saveRecs(v){localStorage.setItem('bbLab',JSON.stringify(v));renderHist();}
+function setMode(m){mode=m;['segRun1','segRun2','segRun3'].forEach((id,i)=>$(id).classList.toggle('on',['一塁到達','50m走','盗塁'][i]===m));}
+function setGraph(m){graphMode=m;['g1','g2','g3','g4'].forEach((id,i)=>$(id).classList.toggle('on',['一塁到達','50m走','盗塁','反応速度'][i]===m));renderHist();}
+function swToggle(){
+ if(!swRunning){swRunning=true;swStart=performance.now();$('swBtn').textContent='ストップ';
+  swInt=setInterval(()=>{$('sw').textContent=((performance.now()-swStart)/1000).toFixed(2);},30);
+ }else{swRunning=false;clearInterval(swInt);$('swBtn').textContent='スタート';
+  const t=(performance.now()-swStart)/1000;$('sw').textContent=t.toFixed(2);
+  const v=recs();const prev=v.filter(x=>x.type===mode);const best=prev.length?Math.min(...prev.map(x=>x.val)):null;
+  v.push({type:mode,val:Math.round(t*100)/100,t:Date.now()});saveRecs(v);
+  $('swMsg').textContent=mode+' '+t.toFixed(2)+'秒を記録したよ。'+(best&&t<best?'自己ベスト更新！🎉':best?'ベストは'+best.toFixed(2)+'秒':'初めての記録！');
+  beep(880);}
 }
-function onMotion(e){const a=e.accelerationIncludingGravity;if(!a)return;
- const x=a.x||0,y=a.y||0,z=a.z||0;const mag=Math.sqrt(x*x+y*y+z*z);
- $('acc').textContent=mag.toFixed(1)+' m/s²';$('ax').textContent='X '+x.toFixed(1);$('ay').textContent='Y '+y.toFixed(1);$('az').textContent='Z '+z.toFixed(1);
- pts.push(mag);if(pts.length>120)pts.shift();drawChart();
- if(measuring&&mag>maxA){maxA=mag;$('maxAcc').textContent=maxA.toFixed(1)+' m/s²';}}
-function onOrient(e){let h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.alpha!=null?360-e.alpha:null);
- if(h==null)return;$('heading').textContent=Math.round(h)+'°';
- const dirs=['北','北東','東','南東','南','南西','西','北西'];$('dirName').textContent='向き：'+dirs[Math.round(h/45)%8];}
-function drawChart(){const c=$('chart'),x=c.getContext('2d');const W=c.width=c.clientWidth*2,H=c.height=320;x.clearRect(0,0,W,H);
- x.strokeStyle='#e3f2fa';for(let i=0;i<=4;i++){const y=20+i*70;x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke();}
- x.beginPath();pts.forEach((p,i)=>{const px=i/119*W;const py=H-20-Math.min(p,40)/40*(H-40);i?x.lineTo(px,py):x.moveTo(px,py);});
- x.strokeStyle='#2196c9';x.lineWidth=4;x.stroke();}
-function startMeasure(){measuring=true;maxA=0;$('maxAcc').textContent='0.0 m/s²';startSensors();}
-function stopMeasure(){measuring=false;if(maxA<=0)return;
- const h=JSON.parse(localStorage.getItem('sensorHist')||'[]');h.unshift({max:maxA.toFixed(1),t:Date.now()});
- localStorage.setItem('sensorHist',JSON.stringify(h.slice(0,20)));renderHist();}
-function renderHist(){const h=JSON.parse(localStorage.getItem('sensorHist')||'[]');
- $('measureHist').innerHTML=h.map(x=>'<li>最大 '+x.max+' m/s² <span class="muted">'+new Date(x.t).toLocaleString()+'</span></li>').join('')||'<li>まだありません</li>';}
-renderHist();drawChart();
+function swReset(){swRunning=false;clearInterval(swInt);$('sw').textContent='0.00';$('swBtn').textContent='スタート';}
+function beep(f){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();
+ o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.18);}catch(e){}}
+let swing=Number(localStorage.getItem('bbSwing_'+new Date().toDateString()))||0;
+function renderSwing(){$('swingCount').textContent=swing;$('swingBar').style.width=Math.min(100,swing)+'%';
+ $('swingMsg').textContent=swing>=100?'目標達成！おつかれさま🎉':'今日の目標 100回まであと'+(100-swing)+'回';}
+function swingAdd(n){swing+=n;localStorage.setItem('bbSwing_'+new Date().toDateString(),swing);renderSwing();if(swing===100)beep(1320);}
+function swingReset(){swing=0;localStorage.setItem('bbSwing_'+new Date().toDateString(),0);renderSwing();}
+let reactState='idle',reactTimer=null,reactStart=0;
+function reactTap(){const b=$('reactBtn');
+ if(reactState==='idle'){reactState='wait';b.textContent='黄色になったらタップ…';b.className='wide ghost';
+  reactTimer=setTimeout(()=>{reactState='go';reactStart=performance.now();b.textContent='今！';b.className='wide yellow';},1200+Math.random()*2800);
+ }else if(reactState==='wait'){clearTimeout(reactTimer);reactState='idle';b.textContent='早すぎ！タップで再開';b.className='wide';
+ }else if(reactState==='go'){const ms=Math.round(performance.now()-reactStart);reactState='idle';
+  b.textContent=ms+'ms！タップでもう一回';b.className='wide';
+  const v=recs();v.push({type:'反応速度',val:ms,t:Date.now()});saveRecs(v);
+  $('reactMsg').textContent=ms<250?'速い！守備の第一歩レベル⚡':ms<350?'いい反応！':'まだ伸びるよ。もう一回！';beep(1040);}
+}
+function renderHist(){const v=recs().filter(x=>x.type===graphMode);
+ const unit=graphMode==='反応速度'?'ms':'秒';
+ $('bestLine').textContent=v.length?'ベスト '+Math.min(...v.map(x=>x.val))+unit+'／直近 '+v[v.length-1].val+unit+'／'+v.length+'回':'まだ記録がないよ。';
+ $('hist').innerHTML=v.slice().reverse().slice(0,10).map(x=>'<li>'+x.val+unit+' <span class="muted">'+new Date(x.t).toLocaleString()+'</span></li>').join('');
+ const c=$('chart'),x=c.getContext('2d');const W=c.width=(c.clientWidth||340)*2,H=c.height=300;x.clearRect(0,0,W,H);
+ if(v.length<2){x.fillStyle='#667';x.font='28px sans-serif';x.fillText('2回以上測るとグラフが出るよ',30,H/2);return;}
+ const pts=v.map(r=>r.val),mn=Math.min(...pts),mx=Math.max(...pts),pad=(mx-mn)*0.2||1;
+ x.strokeStyle='#e3f2fa';for(let i=0;i<=4;i++){const y=20+i*65;x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke();}
+ x.beginPath();pts.forEach((p,i)=>{const px=i/(pts.length-1)*(W-60)+30;const py=30+(p-(mn-pad))/((mx+pad)-(mn-pad))*(H-60);
+  i?x.lineTo(px,py):x.moveTo(px,py);});
+ x.strokeStyle='#e6a817';x.lineWidth=5;x.stroke();
+ pts.forEach((p,i)=>{const px=i/(pts.length-1)*(W-60)+30;const py=30+(p-(mn-pad))/((mx+pad)-(mn-pad))*(H-60);
+  x.fillStyle='#2196c9';x.beginPath();x.arc(px,py,7,0,7);x.fill();});
+}
+function exportCsv(){const csv='日時,種別,記録\n'+recs().map(x=>[new Date(x.t).toISOString(),x.type,x.val].join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='baseball-lab.csv';a.click();}
+renderSwing();renderHist();
+function onPage(n){if(n==='sub')renderHist();}
 
 </script></body></html>
